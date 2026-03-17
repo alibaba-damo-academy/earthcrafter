@@ -1,0 +1,27 @@
+base_dir: "/mnt/3d_shuyao/data/real_city/trellis/train/grid_flux_hier"
+resolution: 256
+
+train_val_num_workers: 16
+train_data_params:
+  data_path: ${base_dir}/${resolution}/train_${resolution}.lst
+  resolution: ${resolution}
+  split: "train"
+  random_seed: 0
+  load_ref_num: 4
+
+val_data_params:
+  data_path: ${base_dir}/${resolution}/val_${resolution}.lst
+  resolution: ${resolution}
+  split: "val"
+  random_seed: "fixed"
+  load_ref_num: 4
+
+test_num_workers: 8
+test_kwargs:
+  onet_base_path: ${base_dir}
+  resolution: ${resolution}
+  split: "test"
+  random_seed: "fixed"
+  load_ref_num: 1
+
+_custom_name: "scene_gsvae"

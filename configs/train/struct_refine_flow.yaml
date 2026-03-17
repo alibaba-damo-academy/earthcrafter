@@ -1,0 +1,223 @@
+use_ema: false
+seed: 40
+
+use_condition_branch: true
+train_resolution: 256
+scene_resolution: 360
+latent_resolution: 32
+latent_channels: 32
+positional_channel: 32
+max_train_steps: 120000
+max_voxel_num: 250000
+min_valid_voxel_count: 40000
+dilation_len: 3
+nearest_len: 2
+output_dir: 'scene/train/struct_refine/hier_dilate2_cross_refine2'
+
+pretrained_path: ""
+
+model: structflow_l4_tanh
+use_fp16: false
+
+render:
+  render_width: 1280 # 640
+  render_height: 720 # 360
+  render_down_scale: 2.0
+
+train_params:
+  train_batch_size: 2
+  max_train_steps: ${max_train_steps}
+  checkpointing_steps: 10000
+  validation_steps: 10000
+
+  gradient_checkpointing: false
+  mixed_precision: "fp16"
+  gradient_accumulation_steps: 1
+  num_train_epochs: 1
+
+  dlc_flag: true
+  visual_key: texflow_version0
+  cuda_cache_stride: 50
+
+loss:
+  kl_weight: -0.003
+  flow_weight: 1.0
+  uncond_weight: 1.0
+
+  ssim_weight: -2.0
+  lpips_weight: -2.0
+  pixel_weight: -20.0
+  struct_weights: [-10.0, -10.0]
+
+  enable_anneal: false
+  kl_weight_min: 1e-7
+  kl_weight_max: 0.03
+  anneal_star_iter: 0
+  anneal_end_iter: 70000 # need to adjust for different dataset
+
+optimizer: "Adam"
+learning_rate:
+  init: 1e-4
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_weight_decay: 1e-2
+  adam_epsilon: 1e-8
+  max_grad_norm: 0.5
+
+  warmup_iters: 500
+  scheduler_type: "poly"
+  power: 1.5
+  min_lr: 1e-6
+
+flow_param:
+  cond_probs: [0.35, 0.7, 1.0]
+  weighting_scheme: "logit_normal" #["logit_normal", "mode", "others"]
+  logit_mean: 0.0
+  logit_std: 1.0
+  mode_scale: 1.29
+  precondition_outputs: true
+  inference_steps: 10
+  cfg_strength: 3.0
+  use_sample: true
+  scheduler_shift: 3.0
+
+  image_feat_channels: 16
+  semantic_num: 25
+  uncond_value: 0.0
+  uncond_random: true
+  uncond_fetch_num: 10000
+
+  foreground_mask_value: -4.0
+  inference_vae_decoder: false
+  activate_value_threshold: 0.3
+  activate_count_threshold: 17
+
+  cond_drop_rate: 0.7
+
+flow_type: "cross"
+structflow_network:
+  in_channels: ${latent_channels}
+  out_channels: ${latent_channels}
+  latent_resolution: ${latent_resolution}
+  model_channels: 1024
+  cond_in_channels: 25
+  num_head_channels: 32
+  project_block_num: 1
+  project_trans_num: 1
+  num_conv_blocks: [1, 1]
+  num_trans_blocks: [2, 11] # encoder and decoder are symmtric
+  block_channels: [512, 1280]
+
+  num_cond_trans_blocks: [2, 2, 2, 4]
+  cond_block_channels: [128, 256, 512, 768]
+  cond_attn_modes: ["swin", "swin", "swin", "full"]
+
+  cond_proj_channels: -1
+
+  pe_mode: "ape"
+  attn_modes: [ "full", "full"]
+  window_size: 8
+  dropout_rate: 0.0
+  share_mod: false
+  use_skip_connection: true
+  use_checkpoint: true
+  qk_rms_norm: true
+  use_modulated_tanh: false
+  use_main_branch_norm: false
+  out_init_zero: true
+  use_ada_layernorm: false
+
+
+base_dir: "/mnt/3d_shuyao/data/real_city/trellis/train/fivecolor_hierflux/tex_scene500_region200_vox360/"
+
+train_val_num_workers: 12
+train_data_params:
+  data_path: ${base_dir}/train_height_group20_minval8_filtered.lst
+  resolution: ${train_resolution}
+  split: "train"
+  random_seed: 0
+  load_ref_num: 1
+  max_voxel_num: ${max_voxel_num}
+  train_iter: ${max_train_steps}
+  aug_offset_limit: 50
+  aug_perturbe_limit: 4
+  jagged_group_num: 6
+  use_height_sampling: true
+  aug_flip: true
+  extend_rate: 0.2
+  data_sampling_degree: 4.0
+  dilation_len: ${dilation_len}
+  nearest_len: ${nearest_len}
+  min_valid_voxel_count: ${min_valid_voxel_count}
+
+val_data_params:
+  data_path: ${base_dir}/val_height_group20_minval8_filtered.lst
+  resolution: ${train_resolution}
+  split: "val"
+  random_seed: "fixed"
+  load_ref_num: 1
+  max_voxel_num: ${max_voxel_num}
+  train_iter: ${max_train_steps}
+  aug_offset_limit: 0
+  aug_perturbe_limit: 3
+  dilation_len: ${dilation_len}
+  nearest_len: ${nearest_len}
+  min_valid_voxel_count: ${min_valid_voxel_count}
+
+test_num_workers: 8
+test_kwargs:
+  onet_base_path: ${base_dir}
+  resolution: ${train_resolution}
+  split: "test"
+  random_seed: "fixed"
+  load_ref_num: 6
+  max_voxel_num: ${max_voxel_num}
+  train_iter: ${max_train_steps}
+  aug_offset_limit: 0
+  aug_perturbe_limit: 3
+  dilation_len: ${dilation_len}
+  nearest_len: ${nearest_len}
+  min_valid_voxel_count: ${min_valid_voxel_count}
+
+_custom_name: "scene_gsvae"
+
+struct_vae_network:
+  use_fp16: false
+  resolution: ${scene_resolution}
+  pretrained_path: "checkpoints/struct_vae/struct_vae.pt" # 
+  network:
+    encoder_type: "xx"
+    decoder_type: "xx"
+    sp_encoder:
+      resolution: ${scene_resolution}
+      in_channels: 51
+      positional_channel: ${positional_channel}
+      model_channels: [128, 256, 512, 1024]
+      num_blocks: [4, 4, 4, 4]
+      attn_modes: ["swin", "swin", "swin", "full"]
+      latent_channels: ${latent_channels}
+      cross_channels: -1
+      conv_down_residual_stride: 4
+      num_heads: 16
+      mlp_ratio: 4
+      pooling_type: conv
+      window_size: 8
+      use_fp16: ${use_fp16}
+      use_checkpoint: true
+
+    sp_decoder:
+      positional_channel: ${positional_channel}
+      resolution: ${scene_resolution}
+      cross_channels: -64
+      model_channels: [128, 512, 768, 1024] # warning: this will be reverse order
+      num_dense_blocks: [4, 2, 2, 0] # warning: this will be reverse order
+      num_sparse_blocks: [0, 2, 4, 4] # warning: this will be reverse order
+      attn_modes: ["swin", "swin", "swin", "full"]
+      latent_channels: ${latent_channels}
+      num_heads: 16
+      mlp_ratio: 4
+      pe_mode: "xxrope"
+      upsample_type: up_shuffle
+      window_size: 8
+      use_checkpoint: true
+      inference: true

@@ -1,0 +1,159 @@
+use_ema: false
+seed: 776
+
+feat_type: 'all'
+resolution: 360
+latent_channels: 8
+max_train_steps: 200000
+max_voxel_num: 220000
+
+output_dir: 'scene/gsvae_data3/global_data3_large_p1_vgg_alex_kl1e6_lat8'
+
+pretrained_path: ""
+
+model: gsvae
+use_fp16: false
+render_width: 1280 # 640
+render_height: 720 # 360
+
+train_params:
+  train_batch_size: 1
+  max_train_steps: ${max_train_steps}
+  checkpointing_steps: 10000
+  validation_steps: 10000
+
+  gradient_checkpointing: false
+  mixed_precision: "fp16"
+  gradient_accumulation_steps: 1
+  num_train_epochs: 1
+
+  dlc_flag: true
+  visual_key: global_data3_large_p1_1e6_lat8_vgg_alex
+  cuda_cache_stride: 50
+
+loss:
+  kl_weight: 1e-6
+  ssim_weight: 2.0
+  lpips_weight: 2.0
+  pixel_weight: 20.0
+  lpips_alex_weight: 0.3
+  struct_weights: [10.0, 10.0]
+
+  enable_anneal: false
+  kl_weight_min: 1e-7
+  kl_weight_max: 0.03
+  anneal_star_iter: 0
+  anneal_end_iter: 50000 # need to adjust for different dataset
+
+optimizer: "Adam"
+learning_rate:
+  init: 1e-5
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_weight_decay: 1e-2
+  adam_epsilon: 1e-8
+  max_grad_norm: 0.5
+
+  warmup_iters: 1000
+  scheduler_type: "poly"
+  power: 1.5
+  min_lr: 1e-6
+
+
+network:
+  sp_encoder:
+    resolution: ${resolution}
+    in_channels: 66
+    model_channels: 512
+    latent_channels: ${latent_channels}
+    num_blocks: 12
+    num_heads: 16
+    mlp_ratio: 4
+    attn_mode: swin
+    window_size: 8
+    use_fp16: ${use_fp16}
+    use_checkpoint: true
+
+  sp_gsdecoder:
+    resolution: ${resolution}
+    model_channels: 512
+    latent_channels:  ${latent_channels}
+    num_blocks: 12
+    num_heads: 16
+    mlp_ratio: 4
+    attn_mode: swin
+    window_size: 8
+    use_fp16: ${use_fp16}
+    use_checkpoint: true
+    representation_config:
+      gs_type: "2dgs"
+      lr:
+        _xyz: 1.0
+        _features_dc: 1.0
+        _opacity: 1.0
+        _scaling: 1.0
+        _rotation: 1.0
+      sh_degree: 1
+      perturb_offset: true
+      voxel_size: 1.0
+      offset_count: 10.0
+      num_gaussians: 16
+      2d_filter_kernel_size: 0.1
+      3d_filter_kernel_size: 9e-4
+      scaling_bias: 4e-3
+      opacity_bias: 0.1
+      resolution: ${resolution}
+      limit_count: 10.0
+      scaling_activation: sigmoid
+
+  gsrender:
+    near: 0.01
+    far: 5.0
+    ssaa: 1
+    kernel_size: 0.1
+    use_mip_gaussian: true
+    render_width: ${render_width}
+    render_height: ${render_height}
+    bg_color: [0, 0, 0]
+
+base_dir: "/mnt/3d_shuyao/data/real_city/trellis/train/fivecolor_hierflux/tex_scene500_region200_vox360/"
+
+train_val_num_workers: 12
+train_data_params:
+  data_path: ${base_dir}/train_height_group20_minval8.lst
+  resolution: ${resolution}
+  split: "train"
+  random_seed: 0
+  load_ref_num: 4
+  max_voxel_num: ${max_voxel_num}
+  train_iter: ${max_train_steps}
+  data_sampling_degree: 4.0
+  aug_offset_limit: 50
+  aug_perturbe_limit: 1
+  use_height_sampling: true
+  aug_flip: true
+
+val_data_params:
+  data_path: ${base_dir}/val_height_group20_minval8.lst
+  resolution: ${resolution}
+  split: "val"
+  random_seed: "fixed"
+  load_ref_num: 6
+  max_voxel_num: ${max_voxel_num}
+  train_iter: ${max_train_steps}
+  aug_offset_limit: 0
+  aug_perturbe_limit: 0
+
+test_num_workers: 8
+test_kwargs:
+  onet_base_path: ${base_dir}
+  resolution: ${resolution}
+  split: "test"
+  random_seed: "fixed"
+  load_ref_num: 6
+  max_voxel_num: ${max_voxel_num}
+  train_iter: ${max_train_steps}
+  aug_offset_limit: 0
+  aug_perturbe_limit: 0
+
+_custom_name: "scene_gsvae"
