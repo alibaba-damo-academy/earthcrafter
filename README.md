@@ -1,4 +1,4 @@
-<h1 align="center">EarthCrafter: Scalable 3D Earth Generation via Dual-Sparse Latent Diffusion</h1>
+<h1 align="center">EarthCrafter: Scalable 3D Earth Generation via Dual-Sparse Latent Diffusion[AAAI Oral]</h1>
 <p align="center"><a href="https://arxiv.org/abs/2507.16535"><img src='https://img.shields.io/badge/arXiv-Paper-red?logo=arxiv&logoColor=white' alt='arXiv'></a>
 <a href='https://whiteinblue.github.io/earthcrafter/'><img src='https://img.shields.io/badge/Project_Page-Website-green?logo=googlechrome&logoColor=white' alt='Project Page'></a>
 </p>
