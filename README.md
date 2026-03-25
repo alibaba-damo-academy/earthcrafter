@@ -85,7 +85,7 @@ python -u inference_rgbd.py configs/test/overall_inference_pipe.yaml
 
 ### 3) Infinite generation
 ```bash
-python -u inference_infinite_world.py configs/test/overall_inference_pipe.yaml
+python -u inference_infinite_world.py configs/test/overall_inference_inf_pipe.yaml
 ```
 
 ### 4) Un-conditioned generation
